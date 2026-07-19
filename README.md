@@ -140,7 +140,7 @@ GEMINI_API_KEY=YOUR_API_KEY
 Run the application:
 
 ```bash
-python app.py
+python flask_app.py
 ```
 
 Enter an industry when prompted:
