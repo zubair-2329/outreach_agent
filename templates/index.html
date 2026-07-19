@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>AI Outreach Agent</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>AI Outreach Agent</h1>
+
+    <form method="POST">
+
+        <input
+            type="text"
+            name="industry"
+            placeholder="Enter Industry"
+            required>
+
+        <button type="submit">
+
+            Generate
+
+        </button>
+
+    </form>
+
+    {% if companies %}
+
+        {% for company in companies %}
+
+        <div class="card">
+
+            <h2>{{ company.name }}</h2>
+
+            <p>
+
+                <b>Website:</b>
+
+                <a href="{{ company.website }}" target="_blank">
+
+                    {{ company.website }}
+
+                </a>
+
+            </p>
+
+            <p>
+
+                <b>Description:</b>
+
+                {{ company.description }}
+
+            </p>
+
+            <p>
+
+                <b>Company Emails:</b>
+
+            </p>
+
+            <ul>
+
+                {% for email in company.emails %}
+
+                    <li>{{ email }}</li>
+
+                {% endfor %}
+
+            </ul>
+
+            <h3>Leaders</h3>
+
+            <ul>
+
+            {% for leader in company.leaders %}
+
+                <li>
+
+                    <b>{{ leader.role }}</b>
+
+                    -
+
+                    {{ leader.name }}
+
+                </li>
+
+            {% endfor %}
+
+            </ul>
+
+            <h3>AI Opportunities</h3>
+
+            {% for solution in company.ai_solutions %}
+
+                <div class="solution">
+
+                    <h4>{{ solution.title }}</h4>
+
+                    <p><b>Problem:</b> {{ solution.problem }}</p>
+
+                    <p><b>Solution:</b> {{ solution.solution }}</p>
+
+                    <p>
+
+                        <b>Business Impact:</b>
+
+                    </p>
+
+                    <ul>
+
+                    {% for impact in solution.business_impact %}
+
+                        <li>{{ impact }}</li>
+
+                    {% endfor %}
+
+                    </ul>
+
+                </div>
+
+            {% endfor %}
+
+            <h3>Email Subject</h3>
+
+            <p>
+
+                {{ company.cold_email_subject }}
+
+            </p>
+
+            <h3>Cold Email</h3>
+
+            <textarea readonly>
+
+{{ company.cold_email }}
+
+            </textarea>
+
+        </div>
+
+        {% endfor %}
+
+    {% endif %}
+
+</div>
+
+</body>
+
+</html>

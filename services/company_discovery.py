@@ -1,48 +1,109 @@
-from ddgs import DDGS
+import json
+import google.generativeai as genai
+
+from config import GEMINI_API_KEY
 
 
 class CompanyDiscovery:
 
-    def search(self, industry, max_results=10):
+    def __init__(self):
+        genai.configure(api_key=GEMINI_API_KEY)
+        self.model = genai.GenerativeModel("gemini-2.5-flash")
 
-        query = f"top {industry} companies official websites"
+    def search(self, industry):
 
-        companies = []
+        prompt = f"""
+You are an expert business research assistant.
 
-        blocked_domains = [
-            "wikipedia.org",
-            "investopedia.com",
-            "finance.yahoo.com",
-            "indeed.com",
-            "companiesmarketcap.com",
-            "disfold.com",
-            "grokipedia.com"
-        ]
+Industry:
+{industry}
 
-        with DDGS() as ddgs:
-            results = ddgs.text(query, max_results=max_results)
+Find 10 REAL companies in this industry.
 
-            for result in results:
+Return ONLY valid JSON.
 
-                website = result.get("href", "")
+Return EXACTLY this structure:
 
-                # Skip unwanted websites
-                if any(domain in website for domain in blocked_domains):
-                    continue
+[
+    {{
+        "name": "",
+        "website": "",
+        "description": "",
+        "search_description": "",
+        "leaders": [
+            {{
+                "name": "",
+                "role": ""
+            }}
+        ],
+        "emails": [],
+        "ai_solutions": [],
+        "cold_email": ""
+    }}
+]
 
-                company = {
-                   
-    "name": result.get("title"),
-    "website": website,
-    "description": "",
-    "search_description": result.get("body"),
-    "leaders": [],
-    "emails": [],
-    "ai_solutions": [],
-    "cold_email": ""
-}
-                
+Rules:
 
-                companies.append(company)
+1. Use ONLY official company websites.
+2. Include up to 5 CURRENT leaders.
+3. Every leader MUST be an object with:
+   - name
+   - role
+4. Do NOT return leader names as strings.
+5. description must be empty.
+6. search_description must be empty.
+7. emails must be [].
+8. ai_solutions must be [].
+9. cold_email must be "".
+10. No markdown.
+11. No explanation.
+12. JSON only.
+"""
+
+        response = self.model.generate_content(prompt)
+
+        text = response.text.strip()
+
+        # Remove markdown if Gemini returns it
+        if text.startswith("```"):
+            text = text.replace("```json", "")
+            text = text.replace("```", "")
+            text = text.strip()
+
+        companies = json.loads(text)
+
+        # -----------------------------
+        # Validate and clean response
+        # -----------------------------
+        for company in companies:
+
+            company.setdefault("description", "")
+            company.setdefault("search_description", "")
+            company.setdefault("emails", [])
+            company.setdefault("ai_solutions", [])
+            company.setdefault("cold_email", "")
+
+            if "leaders" not in company:
+                company["leaders"] = []
+
+            cleaned_leaders = []
+
+            for leader in company["leaders"]:
+
+                if isinstance(leader, dict):
+
+                    cleaned_leaders.append({
+                        "name": leader.get("name", ""),
+                        "role": leader.get("role", "")
+                    })
+
+                elif isinstance(leader, str):
+
+                    cleaned_leaders.append({
+                        "name": leader,
+                        "role": "Unknown"
+                    })
+
+            company["leaders"] = cleaned_leaders
 
         return companies
